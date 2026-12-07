@@ -1,4 +1,4 @@
-"""Time-series (Prophet) models of hotel guests: daily, weekly and monthly.
+"""Time-series (Falcon, built on the Prophet library) models of hotel guests: daily, weekly and monthly.
 
 "Occupancy" here = guests staying in Abu Dhabi hotels per night. No room-capacity data exists, so the
 occupancy INDEX is guests / (highest value in 2022-Jul 2025 at the same granularity) x 100.
@@ -167,7 +167,7 @@ def _lag(actual: pd.DataFrame, kind):
 def fit_all(series, kind, p: Params = DEFAULT):
     """Backtest + final fit. Returns forecast, backtest, metrics and components tables."""
     if not PROPHET_OK:
-        raise RuntimeError("prophet is not installed")
+        raise RuntimeError("Falcon's forecasting package is not installed")
     daily, events = load_daily(), load_events()
     act = aggregate(daily, series, kind, "Actual")
     # --- backtest
@@ -225,7 +225,7 @@ def get_result(series, kind, p: Params = DEFAULT):
         f, b, m, c = fit_all(series, kind, p)
         res.update(forecast=f, backtest=b, metrics=m, components=c, live=True)
     else:
-        raise RuntimeError("Custom settings need the prophet package; the default view uses precomputed files.")
+        raise RuntimeError("Custom settings need Falcon's forecasting package; the default view uses precomputed files.")
     res["hist"] = aggregate(daily, series, kind, "Actual")
     res["lgbm"] = aggregate(daily, series, kind, "Forecast")
     res["peak"] = occupancy_peak(daily, series, kind)
@@ -234,11 +234,11 @@ def get_result(series, kind, p: Params = DEFAULT):
 
 # ---------------------------------------------------------------- summaries
 def combined(res):
-    """One line: actuals to Jul 2025, then LightGBM (Aug 2025-Feb 2026), then Prophet for the rest of 2026."""
+    """One line: actuals to Jul 2025, then LightGBM (Aug 2025-Feb 2026), then Falcon for the rest of 2026."""
     hist = res["hist"].assign(source="Actual")
     fc = res["forecast"]
     last_actual = hist["ds"].max()
-    fut = fc[fc["ds"] > last_actual].rename(columns={"yhat": "y"})[["ds", "y", "lo", "hi"]].assign(source="Prophet forecast")
+    fut = fc[fc["ds"] > last_actual].rename(columns={"yhat": "y"})[["ds", "y", "lo", "hi"]].assign(source="Falcon forecast")
     return pd.concat([hist, fut], ignore_index=True)
 
 

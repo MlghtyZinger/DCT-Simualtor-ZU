@@ -28,8 +28,8 @@ def _full_chart(res, kind):
     f.add_scatter(x=hist["ds"], y=hist["y"], name="Actual", line=dict(color=GREY, width=1.5))
     f.add_scatter(x=fut["ds"], y=fut["hi"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
     f.add_scatter(x=fut["ds"], y=fut["lo"], mode="lines", line=dict(width=0), fill="tonexty", fillcolor="rgba(37,99,235,.15)",
-                  name="Prophet 80% range", hoverinfo="skip")
-    f.add_scatter(x=fut["ds"], y=fut["yhat"], name="Prophet forecast", line=dict(color=BLUE, width=2))
+                  name="Falcon 80% range", hoverinfo="skip")
+    f.add_scatter(x=fut["ds"], y=fut["yhat"], name="Falcon forecast", line=dict(color=BLUE, width=2))
     if len(lg):
         f.add_scatter(x=lg["ds"], y=lg["y"], name="LightGBM forecast (our main model)", line=dict(color=GREEN, width=2, dash="dash"))
     f.add_vline(x=last, line_dash="dot", line_color=GREY)
@@ -71,7 +71,7 @@ def _tab(kind, series, year, topn, params):
     if res["live"]:
         st.info("Showing a live fit with your custom settings.")
 
-    st.markdown(f"**Whole timeline** – actuals (grey), our LightGBM forecast to Feb 2026 (green dashed) and the Prophet forecast to Dec 2026 (blue).")
+    st.markdown(f"**Whole timeline** – actuals (grey), our LightGBM forecast to Feb 2026 (green dashed) and the Falcon forecast to Dec 2026 (blue).")
     st.plotly_chart(_full_chart(res, kind), width="stretch")
 
     top = ts.top_periods(res, year, topn)
@@ -104,7 +104,7 @@ def _tab(kind, series, year, topn, params):
         t["Label"] = t["ds"].dt.strftime("%a %d %b %Y")
     out = pd.DataFrame({"Rank": t["rank"], UNIT[kind].split(" ")[0].capitalize(): t["Label"],
                         "Guests per night": t["y"].round(0).astype(int), "Occupancy index": t["occ_index"].round(0).astype(int),
-                        "Source": t["source"].map({"Actual": "Actual", "Prophet forecast": "Prophet forecast"}),
+                        "Source": t["source"].map({"Actual": "Actual", "Falcon forecast": "Falcon forecast"}),
                         ("Season" if kind == "monthly" else "Events in this period"): t["events"]})
     st.dataframe(out, hide_index=True, width="stretch")
     st.caption("Occupancy index: 100 = the highest value in Jan 2022 – Jul 2025 at this granularity. It can exceed 100 in a forecast. "
@@ -143,7 +143,7 @@ def load_events_cached():
 def render():
     st.subheader("Hotel occupancy time series")
     st.caption("Guests staying in Abu Dhabi hotels per night, by day, week and month. Actuals Jan 2022 – Jul 2025, "
-               "our LightGBM forecast Aug 2025 – Feb 2026, and a Prophet time-series model carried on to Dec 2026.")
+               "our LightGBM forecast Aug 2025 – Feb 2026, and the Falcon time-series model carried on to Dec 2026.")
     c1, c2, c3 = st.columns(3)
     series = c1.selectbox("Guests", ts.SERIES, index=0, help="Total = International + Domestic")
     year = c2.selectbox("Year", [2022, 2023, 2024, 2025, 2026], index=4)
@@ -152,7 +152,7 @@ def render():
     params = ts.DEFAULT
     with st.expander("Model settings (optional)"):
         if not ts.PROPHET_OK:
-            st.info("Prophet is not installed here, so the default precomputed models are shown and these settings are disabled.")
+            st.info("Falcon's forecasting package is not installed here, so the default precomputed models are shown and these settings are disabled.")
         mode = st.radio("Seasonality", ["multiplicative", "additive"], horizontal=True, disabled=not ts.PROPHET_OK,
                         help="Multiplicative: seasonal swings grow with the level.")
         cps = st.slider("Trend flexibility", 0.01, 0.5, 0.05, disabled=not ts.PROPHET_OK)

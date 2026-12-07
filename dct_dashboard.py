@@ -71,9 +71,9 @@ st.caption("How flight changes affect hotel guest nights. Baseline: Aug 2025 –
 import admin_views as av
 
 _names = ([":material/tune: Scenario simulator", ":material/show_chart: LightGBM forecast",
-            ":material/compare_arrows: LightGBM vs Prophet", ":material/bar_chart: Market overview",
+            ":material/compare_arrows: LightGBM vs Falcon", ":material/bar_chart: Market overview",
             ":material/flight: Flight fullness", ":material/groups: Visitor profiles"]
-          + ([":material/timeline: Prophet detail (comparison)"] if ts_view else [])
+          + ([":material/timeline: Falcon detail (comparison)"] if ts_view else [])
           + [":material/info: Method and limits"])
 _tabs = st.tabs(_names)
 tab_sim, tab_over, tab_notes = _tabs[0], _tabs[3], _tabs[-1]

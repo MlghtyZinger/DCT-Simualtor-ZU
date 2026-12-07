@@ -1,4 +1,4 @@
-"""Admin-only tabs: LightGBM forecast, LightGBM vs Prophet, flight fullness, visitor profiles."""
+"""Admin-only tabs: LightGBM forecast, LightGBM vs Falcon, flight fullness, visitor profiles."""
 from pathlib import Path
 
 import pandas as pd
@@ -9,7 +9,7 @@ import style
 
 DATA = Path(__file__).parent / "data"
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-C = {"Actual": style.INK, "LightGBM": style.ACCENT, "Prophet": "#9A8F80", "Same day last year": "#CFC8BC"}
+C = {"Actual": style.INK, "LightGBM": style.ACCENT, "Falcon": "#9A8F80", "Same day last year": "#CFC8BC"}
 
 
 @st.cache_data
@@ -17,6 +17,10 @@ def _load():
     fc = pd.read_csv(DATA / "lgbm_forecast.csv", parse_dates=["Date"])
     cmp_ = pd.read_csv(DATA / "model_compare.csv", parse_dates=["Date"]).set_index("Date")
     met = pd.read_csv(DATA / "model_compare_metrics.csv")
+    # our time-series model is called Falcon (built on the Prophet library)
+    fc["Type"] = fc["Type"].replace({"Prophet forecast": "Falcon forecast"})
+    cmp_ = cmp_.rename(columns={"Prophet": "Falcon"})
+    met["Method"] = met["Method"].replace({"Prophet": "Falcon"})
     fl = pd.read_csv(DATA / "flight_country_monthly.csv")
     fl["Y"], fl["M"] = fl.Month.str[:4].astype(int), fl.Month.str[5:7].astype(int)
     nat = pd.read_csv(DATA / "nationality_profile.csv")
@@ -67,7 +71,7 @@ def render_forecast():
 # --------------------------------------------------------------------------------------------
 def render_compare():
     fc, cmp_, met, _, _ = _load()
-    st.subheader("LightGBM vs Prophet", anchor=False)
+    st.subheader("LightGBM vs Falcon", anchor=False)
     m = met.set_index("Method")
     best = m["Daily error %"].idxmin()
     st.markdown(
@@ -78,7 +82,7 @@ def render_compare():
                  .highlight_min(subset=[c for c in met.columns if "%" in c], props="font-weight:600;color:var(--accent)"))
     level = st.radio("View", ["Daily", "Weekly", "Monthly"], index=1, horizontal=True, key="cmp_level")
     fig = go.Figure()
-    for col in ["Actual", "LightGBM", "Prophet", "Same day last year"]:
+    for col in ["Actual", "LightGBM", "Falcon", "Same day last year"]:
         s = _agg(cmp_[col], level)
         fig.add_scatter(x=s.index, y=s, name=col, line=dict(color=C[col], dash="dot" if col == "Same day last year" else None,
                                                              width=3 if col == "Actual" else 2))
@@ -90,13 +94,13 @@ def render_compare():
     fig2 = go.Figure()
     act = fc[fc.Type == "Actual"].set_index("Date").Guests.resample("MS").mean()
     fig2.add_scatter(x=act.index, y=act, name="Actual", line_color=C["Actual"])
-    for t, col in [("LightGBM forecast", "LightGBM"), ("Prophet forecast", "Prophet")]:
+    for t, col in [("LightGBM forecast", "LightGBM"), ("Falcon forecast", "Falcon")]:
         s = fc[fc.Type == t].set_index("Date").Guests.resample("MS").mean()
         fig2.add_scatter(x=s.index, y=s, name=t, line_color=C[col])
     fig2.update_layout(height=340, margin=dict(t=10, b=10), yaxis_title="Guests per night",
                        legend=dict(orientation="h", y=1.1), hovermode="x unified")
     style.chart(fig2)
-    st.caption("LightGBM stays the main model; Prophet is shown for comparison. Both may overestimate far ahead")
+    st.caption("LightGBM stays the main model; Falcon is shown for comparison. Both may overestimate far ahead")
 
 
 # --------------------------------------------------------------------------------------------
